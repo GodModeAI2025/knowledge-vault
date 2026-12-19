@@ -1,0 +1,117 @@
+// Playwright. Isolierte Browserkontexte, ausschließlich synthetische Daten.
+const assert=require('node:assert/strict'),pw=require('playwright'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{pathToFileURL}=require('node:url')
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'offline-test-')),src=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),file=path.join(dir,'index.html'),url=pathToFileURL(file).href
+const errors=[],requests=[]
+const hooks='get vault(){return vault},revise,candidates,findNoteByTitle,rebuildGraph,get edges(){return gEdges},mergeVaults,attach:bindDC,persistAndSync'
+const cut=src.lastIndexOf('})();',src.indexOf('// Native Schaltflächen')-1)
+assert.ok(cut>0)
+fs.writeFileSync(file,src.slice(0,cut)+'\nwindow.testApi={'+hooks+'};\n'+src.slice(cut))
+async function main(engine){
+ const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})
+ async function page(profile='',context){
+  const c=context||await browser.newContext({offline:engine==='chromium'&&profile!=='rtc',timezoneId:'Europe/Berlin'})
+  await c.route(/^https?:/,r=>r.abort())
+  const p=await c.newPage();p.setDefaultTimeout(12000)
+  p.on('pageerror',e=>errors.push(String(e)))
+  p.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
+  p.on('dialog',d=>d.dismiss())
+  if(['draft','chrome','both'].includes(profile))await p.addInitScript(mode=>{
+    // Testdoubles für die beiden Plattformprofile, niemals in der Anwendung
+    window.registered=[]
+    if(mode!=='chrome')Object.defineProperty(window,'toolManager',{value:{registerTool:t=>registered.push(['draft',t])}})
+    if(mode!=='draft')Object.defineProperty(document,'modelContext',{value:{registerTool:t=>registered.push(['chrome',t])}})
+  },profile)
+  await p.goto(url);await p.waitForTimeout(150)
+  assert.ok(await p.evaluate(()=>!!window.testApi),errors.join('\n'))
+  return p
+ }
+ try{
+ const p=await page(),click=s=>p.locator(s).click(),fill=(s,v)=>p.locator(s).fill(v),val=s=>p.inputValue(s),txt=s=>p.locator(s).textContent()
+ for(const width of [320,390,768,1280]){
+  await p.setViewportSize({width,height:860});await p.emulateMedia({colorScheme:width%3?'dark':'light'})
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Breite '+width)
+ }
+ await p.setViewportSize({width:320,height:840})
+ assert.ok(await p.evaluate(()=>document.querySelector('.nav').offsetHeight<210))
+ await p.setViewportSize({width:1280,height:840})
+ await p.keyboard.press('Tab');assert.notEqual(await p.evaluate(()=>document.activeElement.tagName),'BODY')
+ for(const profile of ['both','draft','chrome']){
+  const t=await page(profile),results=await t.evaluate(async()=>{
+    let data=[]
+    for(const [kind,x] of registered){
+      const schema=(kind==='draft'?x.naturalLanguageProperties:x).inputSchema
+      data.push([kind,x.name,schema.type,await x.execute({json:'{"demo":1}'})])
+    }
+    return data
+  })
+  assert.equal(results.length,1)
+  assert.equal(new Set(results.map(r=>r[1])).size,results.length)
+  for(const [kind,name,type,result] of results){
+   assert.equal(type,'object');assert.equal(kind,profile==='chrome'?'chrome':'draft')
+   assert.ok(result&&Object.values(result).every(v=>['number','boolean'].includes(typeof v)),name)
+  }
+  await t.context().close()
+ }
+ await p.emulateMedia({colorScheme:'light'})
+ assert.deepEqual(await p.evaluate(()=>{
+   const a=testApi,{vault:v}=a
+   v.folders.push('A','B')
+   const n={id:'a',title:'Gleich',folder:'A',content:'Wort',updatedAt:1}
+   v.notes.push(n,{...n,id:'b',folder:'B'},{...n,id:'c',title:'Quelle',content:'[[A/Gleich|Alias]] [[Gleich]] [[Fehlt]]'})
+   const ambiguity=a.findNoteByTitle('Gleich')
+   a.revise(n,'Ziel','B');a.rebuildGraph()
+   a.mergeVaults({notes:[{...n,content:'Konflikt',updatedAt:n.updatedAt+1}]})
+   return [ambiguity,v.notes.find(x=>x.id==='c').content,a.edges.some(x=>x.b.id==='a'),v.notes.some(x=>x.title.includes('(Konflikt)'))]
+ }),[null,'[[B/Ziel|Alias]] [[Gleich]] [[Fehlt]]',true,true])
+ const tied=await p.evaluate(()=>{
+   const {vault,mergeVaults}=testApi
+   const x={id:'equal',folder:'A',title:'Gleichzeitig',content:'Alt',updatedAt:10,parent:5}
+   vault.notes.push(x)
+   mergeVaults({notes:[{...x,content:'Neu'}]})
+   return vault.notes.filter(y=>y.id.startsWith('equal')).map(y=>y.content)
+ })
+ assert.deepEqual(tied,['Neu','Alt'])
+ await p.keyboard.press('Control+k');await p.waitForSelector('#cmd-input');await fill('#cmd-input','Fehlt');assert.match(await txt('#cmd-results'),/Quelle/)
+ await p.keyboard.press('Escape');await p.reload();await p.waitForFunction(()=>testApi.findNoteByTitle('B/Ziel'))
+
+ const body='# Test ä\n\n[[B/Ziel]] #test'
+ await p.setInputFiles('#io-imp-md',{name:'Import.md',mimeType:'text/markdown',buffer:Buffer.from(body)})
+ await p.waitForFunction(()=>testApi.findNoteByTitle('Import'))
+ const md=p.waitForEvent('download');await click('#btn-export-md')
+ assert.equal(fs.readFileSync(await (await md).path(),'utf8'),body)
+
+ if(engine==='chromium'){
+  const host=await page('rtc'),guest=await page('rtc')
+  const connect=async()=>{
+   for(const [p,init] of [[host,true],[guest,false]])await p.evaluate(init=>{
+    const pc=window.peer=new RTCPeerConnection({iceServers:[]})
+    const attach=ch=>{window.link=ch;window.packets=[];ch.addEventListener('message',e=>packets.push(e.data));testApi.attach(ch)}
+    if(init)attach(pc.createDataChannel('offline'));else pc.ondatachannel=e=>attach(e.channel)
+    window.negotiate=async desc=>{
+     if(desc)await pc.setRemoteDescription(desc)
+     await pc.setLocalDescription(desc?await pc.createAnswer():await pc.createOffer())
+     if(pc.iceGatheringState!=='complete')await new Promise(r=>pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')r()})
+     return pc.localDescription.toJSON()
+    }
+   },init)
+   const offer=await host.evaluate(()=>negotiate()),answer=await guest.evaluate(d=>negotiate(d),offer)
+   await host.evaluate(d=>peer.setRemoteDescription(d),answer)
+   for(const p of [host,guest])await p.waitForFunction(()=>window.link?.readyState==='open')
+  }
+  await connect()
+  await host.evaluate(()=>link.send('{'))
+  await host.waitForTimeout(140)
+  await host.evaluate(()=>{testApi.vault.notes.push({...testApi.vault.notes[0],id:"fixture",title:"P2P"});testApi.persistAndSync()})
+  await guest.waitForFunction(()=>testApi.findNoteByTitle("P2P"))
+  await host.evaluate(()=>link.close());await guest.waitForFunction(()=>link.readyState==='closed')
+  for(const p of [host,guest])await p.evaluate(()=>peer.close())
+  await connect()
+  await guest.waitForFunction(()=>packets.length>0)
+  for(const p of [host,guest])await p.evaluate(()=>peer.close())
+ }
+
+ assert.deepEqual(errors,[]);assert.deepEqual(requests,[])
+ console.log(engine,'OK')
+ }finally{await browser.close()}
+}
+;(async()=>{try{for(const engine of (process.argv.slice(2).length?process.argv.slice(2):['chromium','webkit']))await main(engine)}finally{fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1})

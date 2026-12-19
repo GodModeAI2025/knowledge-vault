@@ -14,3 +14,9 @@
 | F-05 | `Cmd/Ctrl+K` drücken | Befehlspalette öffnet sich; Tippen filtert Notizen und Befehle. |
 | F-06 | `.md`-Export & Vault-JSON-Import | Dateien werden korrekt exportiert und verlustfrei wieder eingelesen. |
 | F-07 | Multi-Tab-Sync | Änderung in Tab A aktualisiert die Notiz live in Tab B. |
+
+## Verweise bei Umbenennung erhalten
+
+Ordner/Titel und id:… lösen gleichnamige Ziele auf. Beim Umbenennen werden eindeutige Verweise aktualisiert. Gleichzeitige Bearbeitungen mit gemeinsamem Ausgangsstand können Konfliktkopien erzeugen.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
