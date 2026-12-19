@@ -8,6 +8,8 @@ Notizen lassen sich über die Suche, den Canvas-Graph oder die Tastenkombination
 
 Die Schaltfläche für den Markdown-Export nennt Format und Aktion. Der Test löst den Download per Eingabetaste aus.
 
+Aktive Eingabefelder folgen der aktuellen Fassung. Bei paralleler Löschung landet ein ungesicherter Titel in den lokalen Konfliktkopien und verändert keine andere Notiz.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
