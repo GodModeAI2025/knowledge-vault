@@ -125,7 +125,12 @@ async function main(engine){
  await p.keyboard.press('Escape');await p.reload();await p.waitForFunction(()=>testApi.findNoteByTitle('B/Ziel'))
 
  const body='# Test ä\n\n[[B/Ziel]] #test'
- await p.setInputFiles('#io-imp-md',{name:'Import.md',mimeType:'text/markdown',buffer:Buffer.from(body)})
+ const note=await page()
+ const mdFile=note.waitForEvent('download')
+ await note.getByRole('button',{name:'Markdown exportieren (.md)',exact:true}).press('Enter')
+ assert.match((await mdFile).suggestedFilename(),/\.md$/)
+ await note.context().close()
+ await p.setInputFiles('#io-imp-md' ,{name:'Import.md',mimeType:'text/markdown',buffer:Buffer.from(body)})
  await p.waitForFunction(()=>testApi.findNoteByTitle('Import'))
  const md=p.waitForEvent('download');await click('#btn-export-md')
  assert.equal(fs.readFileSync(await (await md).path(),'utf8'),body)
