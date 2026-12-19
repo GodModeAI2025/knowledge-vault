@@ -240,7 +240,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     </div>
     <nav class="nav">
       <button class="active" data-view="editor">Editor &amp; Vorschau</button>
-      <button data-view="graph">Knowledge Graph</button>
+      <button data-view="graph">Notiznetz</button>
     </nav>
     <div class="actions">
       <button class="btn" id="btn-cmd">Befehlspalette <span class="kbd">⌘K</span></button>
@@ -357,7 +357,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         <button type="button" class="btn sm" id="rtcDisconnect" disabled>Direktverbindung beenden</button>
     </div>
     <div style="border-top:1px solid var(--edge);padding-top:10px">
-      <button class="btn sm" id="btn-share-url">URL-Hash-Snapshot erzeugen &amp; kopieren</button>
+      <button class="btn sm" id="btn-share-url">Link mit Kopie aller Notizen erstellen</button>
       <input type="text" id="share-url-out" aria-label="Freigabelink" readonly class="mono" style="width:100%;margin-top:6px">
     </div>
   </div>
@@ -775,15 +775,35 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     $$("[data-nid]").forEach(b => b.onclick = () => openNote(b.dataset.nid));
   }
 
+  let draftTitle=null;
+  function preserveDraft(){
+    if(!draftTitle)return;
+    const {base,title}=draftTitle;draftTitle=null;
+    if(base.title!==title){
+      keepConflict("notes",{...base,title});
+      toast("Der Titelentwurf ist unter Konfliktkopien gesichert.")
+    }
+  }
+  function bindEditor(element,note,value){
+    const same=element.dataset.note===note.id;
+    element.dataset.note=note.id;
+    element.dataset.revision=String(note.updatedAt);
+    if(element.value===value)return;
+    const caret=same&&element===document.activeElement?element.selectionStart:null;
+    element.value=value;
+    if(caret!==null&&caret!==undefined)element.setSelectionRange(caret,caret)
+  }
   function renderEditorAndContext() {
     const note = getActiveNote();
+    if(draftTitle&&draftTitle.base.id!==note?.id)preserveDraft();
     if (!note) {
+      for(const field of [$("#note-title"),$("#md-input"),$("#note-folder")])delete field.dataset.note;
       $("#note-title").value = ""; $("#md-input").value = ""; $("#md-preview").innerHTML = "<p>Keine Notiz ausgewählt.</p>";
       return;
     }
-    if (document.activeElement !== $("#note-title")) $("#note-title").value = note.title;
-    if (document.activeElement !== $("#md-input")) $("#md-input").value = note.content;
-    $("#note-folder").value = note.folder;
+    if(!draftTitle)bindEditor($("#note-title"),note,note.title);
+    bindEditor($("#md-input"),note,note.content);
+    bindEditor($("#note-folder"),note,note.folder);
 
     const rendered = renderMarkdown(note.content);
     $("#md-preview").innerHTML = rendered.html;
@@ -892,6 +912,8 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     }
     if (changed) {
       if(!vault.notes.some(x=>x.id===activeId)){
+        preserveDraft();
+        delete $("#note-title").dataset.note;delete $("#md-input").dataset.note;
         $("#md-input").blur();$("#note-title").blur();activeId=vault.notes[0]?.id||""
       }
       saveVault(vault); renderSidebar(); renderEditorAndContext(); if (graphActive) rebuildGraph(); }
@@ -1086,7 +1108,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     const low = q.trim().toLowerCase();
     const cmds = [
       { label: "+ Neue Notiz erstellen", hint: "Aktion", run: () => createNewNote() },
-      { label: "Knowledge Graph öffnen", hint: "Ansicht", run: () => switchView("graph") },
+      { label: "Notiznetz öffnen", hint: "Ansicht", run: () => switchView("graph") },
       { label: "Editor & Vorschau öffnen", hint: "Ansicht", run: () => switchView("editor") },
       { label: "Aktuelle Notiz als .md exportieren", hint: "Export", run: () => exportCurrentMd() },
       { label: "Kollaboration öffnen", hint: "P2P", run: () => $("#dlg-collab").showModal() }
@@ -1165,16 +1187,36 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     persistAndSync(); renderSidebar(); renderEditorAndContext();
     toast("Notiz gelöscht");
   };
-  $("#note-title").onchange=()=>{const n=getActiveNote();if(n)revise(n,$("#note-title").value,n.folder)};
-  $("#md-input").oninput = () => {
-    const n = getActiveNote(); if (!n) return;
-    stamp(n);n.content = $("#md-input").value;
-    persistAndSync(); renderEditorAndContext();
+  const boundNote=element=>vault.notes.find(n=>n.id===element.dataset.note&&n.id===activeId);
+  $("#note-title").oninput=({target})=>{
+    const n=boundNote(target);if(!n)return;
+    draftTitle??={base:structuredClone(n)};
+    draftTitle.title=target.value;
+    if(target.value===draftTitle.base.title)draftTitle=null
   };
-  $("#note-folder").onchange = () => {
-    const n = getActiveNote(); if (!n) return;
-    revise(n,n.title,$("#note-folder").value);
-    persistAndSync(); renderSidebar();
+  $("#note-title").onchange=({target})=>{
+    const n=boundNote(target);
+    if(!n||!draftTitle||n.id!==draftTitle.base.id){preserveDraft();renderEditorAndContext();return}
+    const {title,base}=draftTitle;
+    if(n.title!==base.title&&n.title!==title){
+      preserveDraft();
+      if(!confirm("Der Titel wurde parallel geändert. Den eigenen Entwurf anstelle des aktuellen Titels übernehmen?")){renderEditorAndContext();return}
+      keepConflict("notes",n)
+    }
+    draftTitle=null;revise(n,title,n.folder)
+  };
+  $("#md-input").oninput=({target})=>{
+    const n=boundNote(target);
+    if(!n||String(n.updatedAt)!==target.dataset.revision){
+      if(target.dataset.note)keepConflict("notes",{id:target.dataset.note,content:target.value,title:"Textentwurf",folder:n?.folder||"Start"});
+      renderEditorAndContext();return
+    }
+    if(n.content===target.value)return;
+    stamp(n);n.content=target.value;
+    persistAndSync();renderEditorAndContext()
+  };
+  $("#note-folder").onchange=({target})=>{
+    const n=boundNote(target);if(n)revise(n,n.title,target.value)
   };
   $("#split-mode").onchange = e => {
     const sp = $("#editor-split");
@@ -1367,7 +1409,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     }
     const url = location.href.split("#")[0] + "#vault=" + encodeURIComponent(enc);
     $("#share-url-out").value = url;
-    try { await navigator.clipboard.writeText(url); toast("Link kopiert"); } catch (e) { toast("Link erzeugt"); }
+    try { await navigator.clipboard.writeText(url); toast("Link mit Kopie aller Notizen kopiert"); } catch (e) { prompt("Link mit allen Notizen manuell kopieren:",url); }
   };
 
   (async function init() {
