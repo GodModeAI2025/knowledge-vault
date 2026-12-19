@@ -32,3 +32,9 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Die WebMCP-Registrierung beschreibt Eingabe und Ausgabe. Testdoubles prüfen beide API-Profile, Vorrang bei gleichzeitiger Verfügbarkeit und Betrieb ohne Schnittstelle. Löschmarken verhindern das Wiederauftauchen beim Abgleich mit einem älteren Stand. Bei parallelem Bearbeiten und Löschen bleibt eine lokale Konfliktkopie abrufbar. Die Prüfung umfasst Tabs, WebRTC und Wiederverbindung.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Unbegründete Konfliktkopien bei Umbenennung vermeiden
+
+Notizen lassen sich über die Suche, den Canvas-Graph oder die Tastenkombination Strg bzw. Cmd und K öffnen. Der Markdown-Export sichert eine einzelne Notiz. Das JSON enthält den gesamten lokalen Bestand. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
