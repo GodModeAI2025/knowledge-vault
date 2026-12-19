@@ -1,25 +1,21 @@
-# WissensTresor — Markdown-, Artikel- & Knowledge-Graph-Editor
+# WissensTresor
 
-**WissensTresor** ist eine eigenständige HTML-Only-Wissensdatenbank im Stil moderner vernetzter Markdown-Editoren. Alle Notizen, Artikel, Ordner, Tags und Verknüpfungen (`[[Wikilinks]]`) bleiben lokal im Browser — mit interaktivem Force-Directed Knowledge Graph, Backlinks, Befehlspalette (`Cmd/Ctrl+K`) und P2P-Kollaboration.
+Ordner/Titel und id:… lösen gleichnamige Ziele auf. Beim Umbenennen werden eindeutige Verweise aktualisiert. Gleichzeitige Bearbeitungen mit gemeinsamem Ausgangsstand können Konfliktkopien erzeugen.
 
-## Abgedeckte Business-Anwendungskategorien (Top 100)
-- Persönliches & Team-Wissensmanagement (PKM / Second Brain)
-- Interne Wikis & Dokumentations-Plattformen
-- Artikel- & Markdown-Redaktion
-- Vernetzte Recherche- & Konzeptarbeit
+## Bedienung
 
-## Hauptfunktionen
-- **Split-Pane Markdown-Editor & Live-Vorschau:** Unterstützt Überschriften, Tabellen, Callouts (`> [!HINWEIS]`, `> [!TIPP]`, `> [!WARNUNG]`), Codeblöcke, interaktive Checklisten, klickbare `[[Wikilinks]]` und `#tags`.
-- **Interaktiver Knowledge Graph (HTML5 Canvas):** Kräftebasierte Graph-Simulation mit Zoom, Pan, Knoten-Drag, Such-Hervorhebung und Direkt-Öffnen per Klick.
-- **Vault-Explorer & Kontext-Seitenleiste:** Links Ordnerbaum, Volltextsuche und Tag-Filter; rechts automatisch berechnete **Backlinks**, **ausgehende Links** und **Dokument-Gliederung (Outline)**.
-- **Befehlspalette (`Cmd/Ctrl+K`):** Blitzschneller Wechsel zwischen Notizen, Ansichten und Aktionen per Tastatur.
-- **Import & Export:** Einzelne `.md`-Dateien importieren/exportieren, komplettes Vault-JSON-Backup (mit verlustfreiem Merge) und saubere Druck-/PDF-Ausgabe.
-- **4-Schichten P2P-Kollaboration:** `BroadcastChannel` (Multi-Tab), natives WebRTC DataChannel (SDP Copy/Paste + STUN/TURN), URL-Hash-Snapshot und JSON-Merge.
+Notizen lassen sich über die Suche, den Canvas-Graph oder die Tastenkombination Strg bzw. Cmd und K öffnen. Der Markdown-Export sichert eine einzelne Notiz. Das JSON enthält den gesamten lokalen Bestand. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.
 
-## In einer Minute ausprobieren
-1. `index.html` direkt im Browser öffnen.
-2. Klicke im Beispiel-Vault auf `[[Wikilinks]]`, wechsle in den **Knowledge Graph** oder drücke `Cmd/Ctrl+K` für die Befehlspalette.
-3. Öffne die Datei in einem zweiten Tab und bearbeite eine Notiz, um die Live-Synchronisation zu testen.
+## Lokal öffnen
 
-## Datenschutz & Lizenz
-100 % lokal (`IndexedDB` + `localStorage`-Fallback), null externe Abhängigkeiten, veröffentlicht unter der **MIT-Lizenz** (siehe `LICENSE`).
+Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
+
+## Zusammenarbeit
+
+Lokale Tabs und WebRTC sind getrennte Übertragungswege. Für WebRTC werden Verbindungsdaten manuell mit der Gegenstelle ausgetauscht. Je nach Netz sind ICE-Dienste erforderlich. Inhalte von Freigabelinks und Verbindungsdaten nur an die vorgesehenen Personen weitergeben. Das gemeinsame Website-Hosting bietet keine Isolation nach Unterverzeichnis.
+
+WebMCP wird abhängig von der Browserunterstützung registriert. Die Offline-Funktionen arbeiten auch ohne diese Schnittstelle.
+
+## Prüfung und Lizenz
+
+Siehe [lokale Tests](docs/TESTS.md) und [Lizenz](LICENSE).

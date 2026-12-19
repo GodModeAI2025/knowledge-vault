@@ -155,6 +155,15 @@ async function main(engine){
    for(const p of [host,guest])await p.waitForFunction(()=>window.link?.readyState==='open')
   }
   if(network==='rtc')await connect()
+  await host.evaluate(()=>{
+    const x={id:'rename-a',folder:'A',title:'Erstes Ziel',content:'Test',updatedAt:55}
+    testApi.vault.notes.push(x,{...x,id:'rename-b',title:'Referenz',content:'[[Erstes Ziel]]'})
+    testApi.persistAndSync()
+  })
+  await guest.waitForFunction(()=>testApi.vault.notes.some(n=>n.id==='rename-b'))
+  await host.evaluate(()=>testApi.revise(testApi.vault.notes.find(n=>n.id==='rename-a'),'Neues Ziel','A'))
+  await guest.waitForFunction(()=>testApi.vault.notes.some(n=>n.content==='[[A/Neues Ziel]]'))
+  for(const tab of [host,guest])assert.equal(await tab.evaluate(()=>testApi.vault.notes.filter(n=>n.id.startsWith('rename-')).length),2)
   const write=(tab,id)=>tab.evaluate(id=>{
     const fn=s=>{
       const list=s.notes
