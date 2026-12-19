@@ -400,6 +400,92 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     }
     try{return JSON.parse(localStorage.getItem(LS_KEY))}catch{return null}
   }
+  // Löschmarken gehören in den Snapshot. Sie enthalten keine Texte oder Anhänge.
+  // Nur eine explizite Wiederherstellung erzeugt eine höhere Generation.
+  const conflictKey="knowledge-vault:local-conflicts:v1";
+  let conflicts=[];
+  try{const items=JSON.parse(localStorage.getItem(conflictKey));if(Array.isArray(items))conflicts=items}catch{}
+  function showConflicts(){
+    let btn=document.getElementById("syncConflicts");
+    if(!conflicts.length){btn?.remove();return}
+    if(!btn){
+      btn=document.createElement("button");btn.id="syncConflicts";btn.className="btn";
+      btn.onclick=()=>{
+        const d=document.createElement("dialog"),title=document.createElement("h2"),explain=document.createElement("p");
+        title.textContent="Lokal gesicherte Bearbeitungen";
+        explain.textContent="Diese Einträge wurden gleichzeitig gelöscht und bearbeitet. Sie bleiben aus der gemeinsamen Ansicht entfernt. Die Kopien sind nur in diesem Browser verfügbar.";
+        d.style.padding="18px";d.append(title,explain);
+        for(const entry of conflicts){
+          const details=document.createElement("details"),summary=document.createElement("summary"),pre=document.createElement("pre");
+          summary.textContent=(entry.row.title||entry.row.name||entry.row.id)+" · "+new Date(entry.at).toLocaleString("de-DE");
+          pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";
+          pre.textContent=JSON.stringify(entry.row,null,2);details.append(summary,pre);d.append(details)
+        }
+        const action=(label,fn)=>{const a=document.createElement("button");a.textContent=label;a.className="btn";a.onclick=fn;d.append(a)};
+        action("Kopien als JSON sichern",()=>{
+          const a=document.createElement("a");
+          a.download="knowledge-vault-konflikte.json";a.href=URL.createObjectURL(new Blob([JSON.stringify(conflicts,null,2)],{type:"application/json"}));
+          a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+        });
+        action("Lokale Kopien löschen",()=>{
+          if(!confirm("Alle lokalen Konfliktkopien löschen?"))return;
+          try{localStorage.removeItem(conflictKey)}catch{}
+          conflicts=[];showConflicts();d.close()
+        });
+        action("Schließen",()=>d.close());d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+      };
+      (document.querySelector("header")||document.body).append(btn)
+    }
+    btn.textContent="Konfliktkopien ("+conflicts.length+")"
+  }
+  showConflicts();
+  const versionTime=x=>Number(x.updatedAt)||Date.parse(x.updatedAt)||Number(x.createdAt)||0;
+  function keepConflict(scope,row){
+    if(conflicts.some(x=>x.scope===scope&&x.row.id===row.id&&JSON.stringify(x.row)===JSON.stringify(row)))return;
+    conflicts.push({scope,at:Date.now(),row:structuredClone(row)});
+    try{localStorage.setItem(conflictKey,JSON.stringify(conflicts))}catch{
+      alert("Konfliktkopie nur in diesem Tab. Bitte jetzt über „Konfliktkopien“ als JSON sichern.")
+    }
+    showConflicts()
+  }
+  function removal(data,scope,row,removed=true){
+    if(!row)return;
+    const marks=data.removals??=[];
+    const prior=marks.find(x=>x.scope===scope&&x.id===row.id);
+    const op={scope,id:row.id,seq:(prior?.seq||0)+1,op:uid(),removed,seen:versionTime(row)};
+    if(prior)Object.assign(prior,op);else marks.push(op)
+  }
+  function applyRemovals(local,remote,scopes){
+    const ops=new Map(),key=(s,id)=>s+"/"+id;
+    let count=0;
+    for(const source of [local,remote]){
+      for(const m of Array.isArray(source?.removals)?source.removals:[]){
+        if(!m||!scopes.includes(m.scope)||typeof m.id!=="string"||!Number.isSafeInteger(m.seq)||m.seq<1||
+          typeof m.op!=="string"||typeof m.removed!=="boolean"||!Number.isFinite(m.seen))continue;
+        const id=key(m.scope,m.id),old=ops.get(id);
+        if(!old||m.seq>old.seq||m.seq===old.seq&&(m.removed!==old.removed?m.removed:m.op>old.op)){
+          ops.set(id,{scope:m.scope,id:m.id,seq:m.seq,removed:m.removed,op:m.op,seen:m.seen});
+          if(source===remote)count++
+        }
+      }
+    }
+    const marks=Array.from(ops.values());
+    const filter=data=>{
+      const copy={...data,removals:marks};
+      for(const scope of scopes)if(Array.isArray(copy[scope])){
+        copy[scope]=copy[scope].filter(row=>{
+          const mark=ops.get(key(scope,row?.id));
+          if(!mark?.removed)return true;
+          if(data===local){count++;if(versionTime(row)>mark.seen)keepConflict(scope,row)}
+          return false
+        })
+      }
+      return copy
+    };
+    const ours=filter(local),theirs=filter(remote);
+    return {ours,theirs,count}
+  }
+
     let writeFailed=false;
     function writeResult(ok){
       writeFailed=!ok;
@@ -757,10 +843,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
   function mergeVaults(incoming) {
     if (!incoming || !Array.isArray(incoming.notes)) return 0;
-    let changed = 0;
+    const sync=applyRemovals(vault,incoming,["notes"]);
+    incoming=sync.theirs;Object.assign(vault,sync.ours);
+    let changed=sync.count;
     const map = new Map(vault.notes.map(n => [n.id, n]));
     for (const n of incoming.notes) {
-      if(!n||typeof n.id!=="string"||![n.content,n.title,n.folder].every(s=>typeof s==="string"))return 0;
+      if(!n||typeof n.id!=="string"||![n.content,n.title,n.folder].every(s=>typeof s==="string"))continue;
       const cur = map.get(n.id);
       const fields=x=>JSON.stringify([x.title,x.folder,x.content]);
       const wins=!cur||(n.updatedAt||0)>(cur.updatedAt||0)||(n.updatedAt===cur.updatedAt&&fields(n)>fields(cur));
@@ -778,7 +866,11 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     if (Array.isArray(incoming.folders)) {
       incoming.folders.forEach(f => {if(typeof f==="string"&&!vault.folders.includes(f)){vault.folders.push(f);changed++}});
     }
-    if (changed) { saveVault(vault); renderSidebar(); renderEditorAndContext(); if (graphActive) rebuildGraph(); }
+    if (changed) {
+      if(!vault.notes.some(x=>x.id===activeId)){
+        $("#md-input").blur();$("#note-title").blur();activeId=vault.notes[0]?.id||""
+      }
+      saveVault(vault); renderSidebar(); renderEditorAndContext(); if (graphActive) rebuildGraph(); }
     return changed;
   }
 
@@ -1043,6 +1135,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   $("#btn-del-note").onclick = () => {
     const n = getActiveNote(); if (!n) return;
     if(!confirm("Notiz „"+n.title+"“ löschen?"))return;
+    removal(vault,"notes",n);
     vault.notes = vault.notes.filter(x => x.id !== n.id);
     activeId = vault.notes[0] ? vault.notes[0].id : "";
     persistAndSync(); renderSidebar(); renderEditorAndContext();
@@ -1212,7 +1305,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   (() => {
     const register=(name,description,execute,schema={},readOnlyHint=true)=>{
       const inputSchema={type:'object',properties:schema,additionalProperties:false,required:Object.keys(schema)};
-      const props={description,inputSchema,annotations:{readOnlyHint}};
+      const fields={"count_notes": ["notes", "links"]}[name];
+      const properties=Object.fromEntries(fields.map(key=>[key,
+        ["requested","valid"].includes(key)?{type:"boolean"}:{type:"integer",minimum:0}
+      ]));
+      const outputSchema={type:"object",properties,required:fields,additionalProperties:false};
+      const props={description,inputSchema,outputSchema,annotations:{readOnlyHint}};
       try {
         const registered=typeof window.toolManager?.registerTool==='function'
           ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
