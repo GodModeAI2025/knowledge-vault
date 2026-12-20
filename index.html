@@ -289,13 +289,14 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 
       <section id="pane-graph" class="view-pane">
         <div class="graph-bar">
+          <label for="graph-search">Notiz suchen · eindeutigen Treffer mit Enter öffnen</label>
           <input type="search" id="graph-search" placeholder="Knoten hervorheben …" style="min-width:220px">
           <button class="btn sm" id="graph-smaller" aria-label="Verkleinern">−</button><button class="btn sm" id="graph-larger" aria-label="Vergrößern">+</button><button class="btn sm" id="graph-reset">Ansicht zentrieren</button>
           <button class="btn sm" id="graph-reheat">Layout neu ordnen</button>
           <span style="font-size:12.5px;color:var(--sub);margin-left:auto" id="graph-stats"></span>
         </div>
         <div class="graph-wrap">
-          <canvas id="graph-canvas"></canvas>
+          <canvas id="graph-canvas" role="img" aria-label="Notiznetz mit Verweisen · Notizen mit der Suche oberhalb öffnen"></canvas>
           <div class="graph-hint">Mausrad: Zoom · Hintergrund ziehen: Pan · Knoten ziehen: Verschieben · Klick auf Knoten: Notiz öffnen</div>
         </div>
       </section>
@@ -623,8 +624,8 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       const parts = inner.split("|");
       const target = parts[0].trim();
       const label = (parts[1] || parts[0]).trim();
-      const exists = !!findNoteByTitle(target);
-      return '<a href="#" class="wikilink ' + (exists ? "" : "missing") + '" data-wikilink="' + esc(target) + '">' + esc(label) + '</a>';
+      const exists=!!findNoteByTitle(target),ambiguous=!exists&&candidates(target).length>1;
+      return '<a href="#" class="wikilink ' + (exists||ambiguous ? "" : "missing") + '" data-wikilink="' + esc(target) + '">' + esc(label) + (ambiguous?" (mehrere Treffer)":"") + '</a>';
     });
     s = s.replace(/(^|\s)#([A-Za-zÄÖÜäöüß0-9_-]+)/g, '$1<a href="#" class="md-tag" data-tag="#$2">#$2</a>');
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -842,7 +843,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     $("#outlinks-list").innerHTML = outlinks.length
       ? outlinks.map(t => {
           const ex = findNoteByTitle(t);
-          return '<button class="link-item" data-open-title="' + esc(t) + '">' + esc(t) + (ex ? "" : ' <span style="color:var(--error)">(neu)</span>') + '</button>';
+          return '<button class="link-item" data-open-title="' + esc(t) + '">' + esc(t) + (ex ? "" : candidates(t).length>1?" (mehrere Treffer)":' <span style="color:var(--error)">(neu)</span>') + '</button>';
         }).join("")
       : '<div style="font-size:12px;color:var(--sub)">Keine ausgehenden Links</div>';
 
@@ -866,7 +867,16 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     const matches=candidates(title);
     if(matches.length){
       const choice=prompt("Mehrdeutiger Verweis · Nummer wählen\n"+matches.map((x,i)=>(i+1)+" · "+x.folder+"/"+x.title+" · "+x.id).join("\n"));
-      const n=matches[Number(choice)-1];if(n)openNote(n.id);return
+      const n=matches[Number(choice)-1];
+      if(!n)return;
+      const source=vault.notes.find(x=>x.id===activeId);
+      if(source&&confirm("Alle Verweise auf „"+title+"“ in dieser Notiz dauerhaft mit „"+n.folder+"/"+n.title+"“ verknüpfen? Abbrechen öffnet das Ziel einmalig.")){
+        const path=n.folder+"/"+n.title;
+        const target=findNoteByTitle(path)===n?path:"id:"+n.id;
+        source.content=source.content.replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g,(raw,k,alias)=>k.trim()===title.trim()?"[["+target+(alias||"|"+title)+"]]":raw);
+        stamp(source);persistAndSync()
+      }
+      openNote(n.id);return
     }
     const id = uid();
     vault.notes.push({
@@ -1022,7 +1032,15 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       ctx.font = (isCur || match ? "700 " : "500 ") + "12.5px system-ui, sans-serif";
       ctx.fillStyle=getComputedStyle(document.body).color;
       ctx.textAlign = "center";
-      ctx.fillText(n.title, n.x, n.y + r + 15);
+      const half=(rect.width/2-6)/gZoom,center=-gPanX/gZoom;
+      if(Math.abs(n.x-center)>half+r)continue;
+      const label=Array.from(n.title).slice(0,70);
+      let shortened=label.length<Array.from(n.title).length;
+      while(label.length>1&&ctx.measureText(label.join("")+"…").width>half*1.75){shortened=true;label.pop()}
+      const text=label.join("")+(shortened?"…":""),edge=Math.max(0,half-ctx.measureText(text).width/2);
+      const x=Math.max(center-edge,Math.min(center+edge,n.x));
+      const y=n.y+r+15>(rect.height/2-gPanY-5)/gZoom?n.y-r-6:n.y+r+15;
+      ctx.fillText(text,x,y);
     }
     ctx.restore();
   }
@@ -1430,9 +1448,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
           const w = ds.writable.getWriter(); w.write(bytes); w.close();
           obj = JSON.parse(await new Response(ds.readable).text());
         } else obj = JSON.parse(new TextDecoder().decode(bytes));
-        const n = mergeVaults(obj);
-        toast("Snapshot importiert (" + n + " Notizen)");
-      } catch (e) {}
+        if(!Array.isArray(obj?.notes)||obj.notes.some(n=>typeof n?.id!=="string"||typeof n.content!=="string"||typeof n.title!=="string"||typeof n.folder!=="string"))throw Error();
+        if(confirm("Der Link enthält "+obj.notes.length+" Notizen. Mit dem lokalen Bestand zusammenführen?")){
+          const n=mergeVaults(obj);toast(n+" Notizänderungen übernommen")
+        }
+        history.replaceState(null,"",location.href.split("#")[0])
+      } catch (e) {toast("Ungültiger Notizlink")}
     }
     renderSidebar();
     renderEditorAndContext();

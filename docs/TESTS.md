@@ -56,3 +56,9 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Aktive Eingabefelder folgen der aktuellen Fassung. Bei paralleler Löschung landet ein ungesicherter Titel in den lokalen Konfliktkopien und verändert keine andere Notiz.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Mehrdeutige Verweise dauerhaft zuordnen
+
+Gleichnamige Treffer sind markiert. Nach der Auswahl lässt sich der Verweis mit Pfad oder Kennung fest zuordnen. Lange Graphtexte werden an der sichtbaren Fläche ausgerichtet. Vor Übernahme per Link ist eine Bestätigung nötig.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.

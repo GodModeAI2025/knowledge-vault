@@ -113,6 +113,24 @@ async function main(engine){
    a.mergeVaults({notes:[{...n,content:'Konflikt',updatedAt:n.updatedAt+1}]})
    return [ambiguity,v.notes.find(x=>x.id==='c').content,a.edges.some(x=>x.b.id==='a'),v.notes.some(x=>x.title.includes('(Konflikt)'))]
  }),[null,'[[B/Ziel|Alias]] [[Gleich]] [[Fehlt]]',true,true])
+ const link=await page()
+ await link.evaluate(()=>{
+  const v=testApi.vault
+  v.notes.push(...['Start','Artikel'].map((folder,i)=>({id:'s'+i,title:'Zwilling',folder,content:'Text',updatedAt:10})),
+    {id:'src',title:'Quelle',folder:'Start',content:'[[Zwilling]] [[Zwilling|Ziel]]',updatedAt:10})
+  testApi.openNote('src')
+ })
+ const ambiguous=link.locator('#outlinks-list [data-open-title]').first()
+ assert.match(await ambiguous.innerText(),/mehrere Treffer/)
+ assert.match(await link.innerText('#md-preview'),/mehrere Treffer/)
+ link.removeAllListeners('dialog')
+ link.on('dialog',d=>d.type()==='prompt'?d.accept('1'):d.accept())
+ await ambiguous.press('Enter')
+ await link.waitForFunction(()=>document.querySelector('#note-title').value==='Zwilling')
+ await link.evaluate(()=>testApi.revise(testApi.vault.notes.find(n=>n.id==='s0'),'Umbenannt','Checklisten'))
+ await link.waitForTimeout(300);await link.reload()
+ await link.waitForFunction(()=>testApi.vault.notes.find(x=>x.id==='src')?.content==='[[Checklisten/Umbenannt|Zwilling]] [[Checklisten/Umbenannt|Ziel]]')
+ await link.context().close()
  const tied=await p.evaluate(()=>{
    const {vault,mergeVaults}=testApi
    const x={id:'equal',folder:'A',title:'Gleichzeitig',content:'Alt',updatedAt:10,parent:5}
