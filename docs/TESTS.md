@@ -68,3 +68,7 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Die Erklärung überdeckt keine Knoten. Die Ausgangsansicht und das Zurücksetzen berücksichtigen die verfügbare Zeichenfläche.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Notiznetz per Liste erkunden und Aufgaben gezielt abhaken
+
+Die aufklappbare Liste öffnet alle Knoten per Kennung und erläutert ihre Beziehung zur aktiven Notiz. Die Suche filtert die Liste. Geprüft sind auch gleichnamige Einträge, Umbenennung, leere Treffer, direkte Canvas-Auswahl und Fokus bei laufender Simulation. Aufgaben haben eine eigene 44 × 44 Pixel große Trefferfläche. Die Probe betätigt Aufgabe, Wikilink und Rückverweis getrennt.

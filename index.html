@@ -101,7 +101,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .md a.wikilink.missing{color:var(--error);background:var(--error-bg);border:1px dashed var(--error)}
 .md a.md-tag{color:var(--teal);font-weight:600;text-decoration:none}
 .md ul.checklist{list-style:none;padding-left:4px}
-.md ul.checklist li{display:flex;align-items:flex-start;gap:8px;margin:4px 0}
+.md ul.checklist li{display:flex;align-items:flex-start;gap:4px;margin:4px 0}
+.md .task-toggle{display:grid;place-items:center;flex:0 0 44px;min-height:44px;cursor:pointer;border-radius:10px}
+.md .task-toggle:hover,.md .task-toggle:focus-within{background:var(--pale)}
+.md .task-toggle input{appearance:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;cursor:pointer;border:0;border-radius:10px;background:transparent}
+.md .task-toggle input::before{content:"";box-sizing:border-box;width:22px;height:22px;border:2px solid var(--sub);border-radius:6px;grid-area:1/1}
+.md .task-toggle input:checked::before{border-color:var(--brand);background:var(--brand)}
+.md .task-toggle input:checked::after{content:"";grid-area:1/1;width:7px;height:12px;border:solid var(--surface);border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+@media(forced-colors:active){.md .task-toggle input{appearance:auto}.md .task-toggle input::before,.md .task-toggle input::after{display:none}}
+.md .task-text{min-width:0;padding:10px 0;overflow-wrap:anywhere}
+.task-line{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .graph-bar{background:var(--surface);border-bottom:1px solid var(--edge);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .graph-wrap{flex:1;position:relative;overflow:hidden;background:radial-gradient(#e5e3eb 1px,transparent 1px) 0 0/22px 22px,var(--bg)}
@@ -201,6 +210,19 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
 }
 
 #graph-canvas{touch-action:none}
+#pane-graph{overflow:auto}
+#pane-graph .graph-wrap{min-height:440px}
+@media screen and (max-width:1024px){
+ .center:has(#pane-graph.active #graph-notes[open]){height:auto;min-height:max(620px,84dvh)}
+ .center:has(#pane-graph.active #graph-notes[open]) #pane-graph{flex:auto}
+}
+#graph-notes{background:var(--surface);border-bottom:1px solid var(--edge);padding:0 16px}
+#graph-notes summary{color:var(--brand);font-weight:600;line-height:24px}
+#graph-list{max-height:min(40dvh,350px);overflow-y:auto;scroll-padding-block:6px;padding:6px;margin:0 -6px}
+#graph-list button{display:block;width:100%;min-height:44px;padding:8px 10px;text-align:left;background:none;border:0;border-radius:9px;color:var(--ink);font-weight:600}
+#graph-list button:is(:hover,:focus-visible){background:var(--pale)}
+#graph-list small{display:block;color:var(--sub);font-size:13px;font-weight:400;margin-top:3px}
+#graph-list p{margin:0 0 8px}
 @media screen and (max-width:1024px){
  .app{height:auto;min-height:100dvh}
  .workspace{grid-template-columns:minmax(0,1fr);overflow:visible}
@@ -298,8 +320,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
           <button class="btn sm" id="graph-reheat">Layout neu ordnen</button>
           <span style="font-size:12.5px;color:var(--sub);margin-left:auto" id="graph-stats"></span>
         </div>
+        <details id="graph-notes">
+          <summary>Notizen als Liste <span id="graph-count"></span></summary>
+          <div id="graph-list"></div>
+        </details>
         <div class="graph-wrap">
-          <canvas id="graph-canvas" role="img" aria-label="Notiznetz mit Verweisen · Notizen mit der Suche oberhalb öffnen"></canvas>
+          <canvas id="graph-canvas" role="img" aria-label="Notiznetz mit Verweisen · Notizen über die Liste oder Suche oberhalb öffnen"></canvas>
           <div class="graph-hint">Mit dem Mausrad zoomen. Den Hintergrund oder einen Knoten ziehen. Zum Öffnen auf einen Knoten tippen.</div>
         </div>
       </section>
@@ -547,7 +573,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       notes: [
         {
           id: "n1", title: "Willkommen im WissensTresor", folder: "Start", createdAt: t - 50000, updatedAt: t - 50000,
-          content: "# Willkommen im WissensTresor\n\nDies ist deine lokale, vernetzte Wissensdatenbank direkt im Browser. Alle Artikel bleiben auf deinem Gerät.\n\n> [!TIPP]\n> Drücke **Cmd/Ctrl+K**, um jederzeit per Befehlspalette zwischen Notizen zu springen, oder öffne oben den **Knowledge Graph**.\n\n## Einstiegspunkte\n- Lies den Leitartikel [[Local-First Software]]\n- Architektur-Notizen unter [[WebRTC Kollaboration]]\n- Publikations-Checkliste: [[Artikel-Workflow]]\n- Offene Ideen: [[Browser-KI mit WebGPU]]\n\n## Schnell-Checkliste\n- [x] Vault im Browser geöffnet\n- [ ] Ersten eigenen [[Wikilink]] anklicken\n- [ ] Knowledge Graph erkunden\n\n#Wissensmanagement #LocalFirst #Start"
+          content: "# Willkommen im WissensTresor\n\nDies ist deine lokale, vernetzte Wissensdatenbank direkt im Browser. Alle Artikel bleiben auf deinem Gerät.\n\n> [!TIPP]\n> Drücke **Cmd/Ctrl+K**, um jederzeit per Befehlspalette zwischen Notizen zu springen, oder öffne oben das **Notiznetz**.\n\n## Einstiegspunkte\n- Lies den Leitartikel [[Local-First Software]]\n- Architektur-Notizen unter [[WebRTC Kollaboration]]\n- Publikations-Checkliste: [[Artikel-Workflow]]\n- Offene Ideen: [[Browser-KI mit WebGPU]]\n\n## Schnell-Checkliste\n- [x] Vault im Browser geöffnet\n- [ ] Ersten eigenen [[Wikilink]] anklicken\n- [ ] Notiznetz erkunden\n\n#Wissensmanagement #LocalFirst #Start"
         },
         {
           id: "n2", title: "Local-First Software", folder: "Artikel", createdAt: t - 40000, updatedAt: t - 40000,
@@ -616,7 +642,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       x.content=x.content.replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g,(raw,k,alias)=>links.has(k.trim())?"[["+target+(alias||(target.startsWith("id:")?"|"+title:""))+"]]":raw);
       if(x!==n&&x.content!==before)stamp(x)
     }
-    persistAndSync();renderSidebar();renderEditorAndContext();if(graphActive)rebuildGraph()
+    persistAndSync();renderSidebar();renderEditorAndContext()
   }
   function inlineMd(text) {
     let s = esc(text);
@@ -707,7 +733,10 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         while (i < lines.length && /^\s*-\s+\[([ xX])\]\s+/.test(lines[i])) {
           const m = lines[i].match(/^\s*-\s+\[([ xX])\]\s+(.*)$/);
           const checked = m[1].toLowerCase() === "x";
-          items.push('<li><input type="checkbox" aria-label="Aufgabe · '+esc(m[2])+'" data-cb-line="' + i + '" ' + (checked ? "checked" : "") + '><span>' + inlineMd(m[2]) + '</span></li>');
+          items.push('<li><label class="task-toggle" for="task-'+i+'">' +
+            '<span class="task-line" id="task-line-'+i+'">Aufgabe in Zeile '+(i+1)+'</span>' +
+            '<input type="checkbox" id="task-'+i+'" aria-labelledby="task-text-'+i+' task-line-'+i+'" data-cb-line="'+i+'" '+(checked?'checked':'')+'></label>' +
+            '<span class="task-text" id="task-text-'+i+'">'+inlineMd(m[2])+'</span></li>');
           i++;
         }
         html.push('<ul class="checklist">' + items.join("") + '</ul>');
@@ -799,6 +828,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   }
   function renderEditorAndContext() {
     const note = getActiveNote();
+    if(graphActive)rebuildGraph();
     if(draftTitle&&draftTitle.base.id!==note?.id)preserveDraft();
     if (!note) {
       for(const field of [$("#note-title"),$("#md-input"),$("#note-folder")])delete field.dataset.note;
@@ -822,15 +852,16 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       renderSidebar();
     });
     $$("#md-preview [data-cb-line]").forEach(cb => cb.onchange = () => {
-      const lineIdx = Number(cb.dataset.cbLine);
-      const lines = note.content.replace(/\r\n/g, "\n").split("\n");
-      if (lines[lineIdx] !== undefined) {
-        lines[lineIdx] = cb.checked ? lines[lineIdx].replace(/\[ \]/, "[x]") : lines[lineIdx].replace(/\[[xX]\]/, "[ ]");
-        note.content = lines.join("\n");
+      if (!cb.isConnected || getActiveNote() !== note) return;
+      const lines = note.content.split(/(\r?\n)/);
+      const idx = Number(cb.dataset.cbLine)*2;
+      if (lines[idx] !== undefined) {
+        lines[idx] = lines[idx].replace(/^(\s*-\s+\[)[ xX](\])/, (_,start,end)=>start+(cb.checked?"x":" ")+end);
+        note.content = lines.join("");
         stamp(note);
-        $("#md-input").value = note.content;
         persistAndSync();
         renderEditorAndContext();
+        document.getElementById(cb.id)?.focus({preventScroll:true});
       }
     });
 
@@ -929,7 +960,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         delete $("#note-title").dataset.note;delete $("#md-input").dataset.note;
         $("#md-input").blur();$("#note-title").blur();activeId=vault.notes[0]?.id||""
       }
-      saveVault(vault); renderSidebar(); renderEditorAndContext(); if (graphActive) rebuildGraph(); }
+      saveVault(vault); renderSidebar(); renderEditorAndContext(); }
     return changed;
   }
 
@@ -963,7 +994,55 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         }
       });
     });
-    $("#graph-stats").textContent = gNodes.length + " Notizen · " + gEdges.length + " Verknüpfungen";
+    $("#graph-stats").textContent = gNodes.length + (gNodes.length===1?" Notiz · ":" Notizen · ") + gEdges.length + (gEdges.length===1?" Verknüpfung":" Verknüpfungen");
+    renderGraphList();
+  }
+
+  function graphMatches(){
+    const term=$("#graph-search").value.trim().toLowerCase();
+    return term?gNodes.filter(node=>node.title.toLowerCase().includes(term)):gNodes;
+  }
+  function openGraphNote(id){
+    if(!vault.notes.some(note=>note.id===id))return;
+    openNote(id);
+    $("#note-title").focus();
+  }
+  // Nur bei geänderten Notizen und Suchbegriffen, unabhängig von der Canvas-Animation.
+  function renderGraphList(){
+    const list=$("#graph-list"), hits=graphMatches(), counts=new Map();
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.node:null;
+    const outgoing=new Set(),incoming=new Set();
+    for(const {a,b} of gEdges){
+      if(a.id===activeId)outgoing.add(b.id);
+      if(b.id===activeId)incoming.add(a.id);
+    }
+    const path=n=>(n.folder+"/"+n.title).toLowerCase();
+    for(const n of hits)counts.set(path(n),(counts.get(path(n))||0)+1);
+    $("#graph-count").textContent=hits.length===gNodes.length?"("+hits.length+")":"("+hits.length+" von "+gNodes.length+")";
+    const rows=document.createDocumentFragment();
+    let next;
+    for(const n of hits){
+      const relation=n.id===activeId?"Aktuelle Notiz":
+        outgoing.has(n.id)?(incoming.has(n.id)?"Gegenseitig verlinkt":"Aus der aktuellen Notiz verlinkt"):
+        incoming.has(n.id)?"Verweist auf die aktuelle Notiz":"Kein direkter Verweis";
+      const item=document.createElement("button"), context=document.createElement("small");
+      item.type="button";
+      item.dataset.node=n.id;
+      item.textContent=n.title||"Ohne Titel";
+      context.textContent=[n.folder||"Ohne Ordner",counts.get(path(n))>1?"Kennung "+n.id:"",relation].filter(Boolean).join(" · ");
+      item.setAttribute("aria-label","Notiz öffnen · "+item.textContent+" · "+context.textContent);
+      item.append(context);
+      item.onclick=()=>openGraphNote(n.id);
+      if(n.id===focused)next=item;
+      rows.append(item);
+    }
+    if(!hits.length){
+      const empty=document.createElement("p");
+      empty.textContent=gNodes.length?"Keine Treffer. Suche leeren, um alle Notizen anzuzeigen.":"Noch keine Notizen im Netz.";
+      rows.append(empty);
+    }
+    list.replaceChildren(rows);
+    if(focused)(next||$("#graph-notes summary")).focus();
   }
 
   function stepGraph() {
@@ -1073,12 +1152,16 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   }
 
   const gCanvas = $("#graph-canvas");
+  $("#graph-search").oninput=renderGraphList;
   $("#graph-search").onkeydown=e=>{
-    if(e.key==="Enter"){
-      const term=e.target.value.trim().toLowerCase();
-      const hits=gNodes.filter(n=>term&&n.title.toLowerCase().includes(term));
-      if(hits.length===1)openNote(hits[0].id);
-      else toast(hits.length?"Suchbegriff präzisieren":"Kein eindeutiger Treffer")
+    if(e.key!=="Enter"||e.isComposing)return;
+    e.preventDefault();
+    const hits=graphMatches();
+    if(hits.length===1)openGraphNote(hits[0].id);
+    else {
+      $("#graph-notes").open=true;
+      ($("#graph-list button")||$("#graph-notes summary")).focus();
+      if(!hits.length)toast(gNodes.length?"Keine Treffer":"Noch keine Notizen im Netz");
     }
   };
   $("#graph-smaller").onclick=()=>{gZoom=Math.max(.35,gZoom/1.2)};
