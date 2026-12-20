@@ -227,6 +227,9 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     summary{cursor:pointer;min-height:44px;padding-block:10px}
     @media(pointer:coarse),(max-width:620px){button:not([data-fid]){min-height:44px}}
 .tag-chip,[data-ftag]{min-height:36px;min-width:40px}
+    .graph-wrap{display:flex;flex-direction:column}
+  #graph-canvas{flex:1;height:0;min-height:180px}
+  .graph-hint{position:static;align-self:center;max-width:100%;margin:4px;line-height:1.35}
   </style>
 </head>
 <body>
@@ -297,7 +300,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         </div>
         <div class="graph-wrap">
           <canvas id="graph-canvas" role="img" aria-label="Notiznetz mit Verweisen · Notizen mit der Suche oberhalb öffnen"></canvas>
-          <div class="graph-hint">Mausrad: Zoom · Hintergrund ziehen: Pan · Knoten ziehen: Verschieben · Klick auf Knoten: Notiz öffnen</div>
+          <div class="graph-hint">Mit dem Mausrad zoomen. Den Hintergrund oder einen Knoten ziehen. Zum Öffnen auf einen Knoten tippen.</div>
         </div>
       </section>
     </main>
@@ -948,7 +951,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         vx: 0, vy: 0, deg: 0
       };
     });
-    const nodeByTitle = new Map(gNodes.map(n => [n.title.trim().toLowerCase(), n]));
+    if(!oldMap.size&&graphActive)fitGraph();
     gEdges = [];
     vault.notes.forEach(n => {
       const src = gNodes.find(x => x.id === n.id);
@@ -1111,7 +1114,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     $("#pane-editor").classList.toggle("active", name === "editor");
     $("#pane-graph").classList.toggle("active", name === "graph");
     graphActive = name === "graph";
-    if (graphActive) { rebuildGraph(); cancelAnimationFrame(gAnim); graphLoop(); }
+    if (graphActive) { rebuildGraph();fitGraph();cancelAnimationFrame(gAnim);graphLoop(); }
     else cancelAnimationFrame(gAnim);
   }
   $$(".nav button").forEach(b => b.onclick = () => switchView(b.dataset.view));
@@ -1241,7 +1244,14 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     sp.className = "split" + (e.target.value === "split" ? "" : " mode-" + e.target.value);
   };
   $("#search-notes").oninput = renderSidebar;
-  $("#graph-reset").onclick = () => { gPanX = 0; gPanY = 0; gZoom = 1; };
+  function fitGraph(){
+    gPanX=0;gPanY=0;
+    const rect=gCanvas.getBoundingClientRect();
+    const halfWidth=Math.max(160,...gNodes.map(x=>Math.abs(x.x)+26));
+    const halfHeight=Math.max(185,...gNodes.map(x=>Math.abs(x.y)+40));
+    gZoom=Math.max(.35,Math.min(1,rect.width/(2*halfWidth),rect.height/(2*halfHeight)))
+  }
+  $("#graph-reset").onclick=fitGraph;
   $("#graph-reheat").onclick = () => {
     gNodes.forEach(n=>{n.vx+=(Math.random()-.5)*16;n.vy+=(Math.random()-.5)*16});
     if(matchMedia("(prefers-reduced-motion: reduce)").matches)for(let i=0;i<8;i++)stepGraph();

@@ -62,3 +62,9 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Gleichnamige Treffer sind markiert. Nach der Auswahl lässt sich der Verweis mit Pfad oder Kennung fest zuordnen. Lange Graphtexte werden an der sichtbaren Fläche ausgerichtet. Vor Übernahme per Link ist eine Bestätigung nötig.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Bedienhinweis außerhalb des Notiznetzes anzeigen
+
+Die Erklärung überdeckt keine Knoten. Die Ausgangsansicht und das Zurücksetzen berücksichtigen die verfügbare Zeichenfläche.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
