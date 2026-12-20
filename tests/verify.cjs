@@ -62,7 +62,7 @@ async function main(engine){
  }
  try{
  await twoWindows(browser,url,src,fileAction)
- if(engine==='chromium'){
+ {
   const leader=await page('rtc'),visitor=await page('rtc')
 
   for(const tab of [leader,visitor]){
@@ -71,20 +71,30 @@ async function main(engine){
    assert.match(await tab.textContent('#rtcProgress'),/Nicht verbunden/)
    assert.ok(await tab.isDisabled('#rtcDisconnect'))
   }
+  const local=async tab=>assert.match(await tab.innerText("#c-status"),/^Lokaler Raum/)
+  for(const tab of [leader,visitor])await local(tab)
   await visitor.fill('#rtc-sdp','{}');await visitor.click('#rtc-answer')
   await visitor.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.includes('vollständige Angebot'))
   for(let i=0;i<2;i++){
    await leader.click('#rtc-offer');await leader.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.startsWith('Angebot bereit'))
    await visitor.fill('#rtc-sdp',await leader.inputValue('#rtc-sdp'))
    await visitor.click('#rtc-answer');await visitor.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.startsWith('Antwort bereit'))
+   for(const tab of [leader,visitor])await local(tab)
    await leader.fill('#rtc-sdp',await visitor.inputValue('#rtc-sdp'));await leader.click('#rtc-accept')
+   await leader.waitForFunction(()=>/aufgebaut|Nachrichtenkanal offen/.test(document.querySelector('#rtcProgress').innerText))
    for(const tab of [leader,visitor]){
-    await tab.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.startsWith('Nachrichtenkanal offen'))
+    await local(tab)
+    if(engine==='chromium')await tab.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.startsWith('Nachrichtenkanal offen'))
     assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
    }
    await leader.click('#rtcDisconnect')
-   for(const tab of [leader,visitor])await tab.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.startsWith('Nicht verbunden'))
+   if(engine==='webkit'&&await visitor.isEnabled('#rtcDisconnect'))await visitor.click('#rtcDisconnect')
+   for(const tab of [leader,visitor]){
+    await tab.waitForFunction(()=>document.querySelector('#rtcProgress').textContent.startsWith('Nicht verbunden'))
+    await local(tab)
+   }
   }
+  console.log('Lokaler Raum und zwei Verbindungsversuche OK')
   await visitor.context().close();await leader.context().close()
  }
  const p=await page(),click=s=>p.locator(s).click(),fill=(s,v)=>p.locator(s).fill(v),val=s=>p.inputValue(s),txt=s=>p.locator(s).textContent()

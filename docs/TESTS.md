@@ -76,3 +76,7 @@ Die aufklappbare Liste öffnet alle Knoten per Kennung und erläutert ihre Bezie
 ## Neue Notizen zwischen lokalen Dateitabs übernehmen
 
 Eine zweite Dateiansicht erhält eine neue Notiz nach dem Speichern. Der Test vergleicht den Titel in der Liste und dem heruntergeladenen JSON. Der Dateiabgleich verwendet die Versions- und Löschlogik des Notizbestands. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
+
+## Lokaler Raum und Direktverbindung
+
+Der lokale Raum behält seine eigene Anzeige. Zwei getrennte Browserkontexte tauschen zweimal Angebot und Antwort ohne externe ICE-Server aus. Geprüft werden beide Anzeigen bei Antwort, Übernahme, Abbruch und erneutem Aufbau. Chromium muss den echten Nachrichtenkanal öffnen. In WebKit belegt diese Probe den Signalaustausch und den manuellen Abbruch, keine erfolgreiche Datenübertragung.

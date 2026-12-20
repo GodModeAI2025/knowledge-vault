@@ -372,7 +372,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       <input type="text" id="c-room" aria-label="Name des lokalen Raums" value="VAULT-2026" style="flex:1">
       <button class="btn primary" id="c-join">Raum verbinden</button>
     </div>
-    <div id="c-status" style="background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:9px;font-size:13px">BroadcastChannel bereit.</div>
+    <div id="c-status" style="background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:9px;font-size:13px">Lokaler Raum · Tab-Kanal nicht verfügbar.</div>
     <div style="border-top:1px solid var(--edge);padding-top:10px">
       <strong style="font-size:13px">Direktverbindung über WebRTC</strong>
       <input type="text" id="c-ice" aria-label="STUN-Server für die Direktverbindung" class="mono" style="width:100%;margin-top:6px" value='[{"urls":"stun:stun.l.google.com:19302"}]'>
@@ -1424,14 +1424,14 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     if ("BroadcastChannel" in window) {
       bc = new BroadcastChannel("wissenstresor_" + room);
       bc.onmessage = e => onCollabMsg(e.data);
-      setCStatus("Verbunden mit lokalem Raum „" + room + "“ (BroadcastChannel aktiv).", true);
+      setCStatus("Lokaler Raum „" + room + "“ · Bereit für Tabs im selben Browser.", true);
       collabBroadcast({ type: "SYNC_VAULT", payload: vault });
     }
   }
   function bindDC(ch) {
     dc = ch;
-    dc.onopen = () => { setCStatus("Direktverbindung aktiv", true); collabBroadcast({ type: "SYNC_VAULT", payload: vault }); };
-    dc.onmessage = e => onCollabMsg(e.data);dc.onclose=()=>{if(dc===ch)setCStatus("Verbindung beendet",false)};
+    dc.onopen = () => { if(dc===ch)collabBroadcast({ type: "SYNC_VAULT", payload: vault }); };
+    dc.onmessage = e => onCollabMsg(e.data);
   }
   $("#c-join").onclick = ()=>{joinRoom();toast(bc?"Lokaler Raum aktiv.":"Lokaler Abgleich nicht verfügbar.")};
     // The local room and the remote WebRTC channel have separate status indicators.
@@ -1440,8 +1440,8 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       const create=field("rtc-offer"),respond=field("rtc-answer"),accept=field("rtc-accept");
       const outgoing=field("rtc-sdp"),incoming=field("rtc-sdp"),disconnect=field("rtcDisconnect");
       const result=field("rtcProgress"),report=message=>result.textContent=message;
-      const again="Nicht verbunden. Neues Angebot erstellen und die neuen Daten auf beiden Seiten austauschen.";
-      let slowTimer,busy=false;
+      const again="Nicht verbunden. Die Leitung erstellt ein neues Angebot. Der Gast fügt es ein und antwortet.";
+      let slowTimer,busy=false,attempt=0;
       const slow=(peer,instruction)=>{
         clearTimeout(slowTimer);
         slowTimer=setTimeout(()=>{
@@ -1451,7 +1451,6 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       function closePeer(){
         clearTimeout(slowTimer);
         const old=pc;
-        if(old)setCStatus("Direktverbindung beendet",false);
         pc=null;
         if(dc){dc.onclose=null;dc.close();dc=null}
         old?.close();
@@ -1486,6 +1485,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         if(!window.RTCPeerConnection)return report("Nicht verbunden. Dieser Browser unterstützt WebRTC hier nicht.");
         if(dc?.readyState==="open")return report("Nachrichtenkanal offen. Vor einem neuen Versuch zuerst trennen.");
         busy=true;
+        const id=++attempt;
         try{
           if(step===3){
             if(!pc||pc.signalingState!=="have-local-offer")return report("Kein ausstehendes Angebot. Als Leitung mit Schritt 1 beginnen.");
@@ -1520,19 +1520,22 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
             const timer=setTimeout(finish,3500);
             peer.addEventListener("icegatheringstatechange",check);check()
           });
-          if(pc!==peer)return;
+          if(pc!==peer||id!==attempt||dc?.readyState==="open")return;
           outgoing.value=JSON.stringify(peer.localDescription);
           const hint=guest?"Antwort bereit. An die Leitung zurückgeben und auf Schritt 3 warten.":"Angebot bereit. An den Gast geben, dann die Antwort einfügen und Schritt 3 wählen.";
           report(hint);slow(peer,hint)
         }catch(error){
+          if(id!==attempt)return;
+          clearTimeout(slowTimer);
           const message=error.message.startsWith("Bitte ")?error.message:"Verbindungsdaten oder Servereinstellungen ungültig. Bitte Eingaben prüfen und erneut versuchen.";
           report("Nicht verbunden. "+message)
-        }finally{busy=false}
+        }finally{if(id===attempt)busy=false}
       }
       create.onclick=()=>{ return exchange(1)};
       respond.onclick=()=>exchange(2);
       accept.onclick=()=>exchange(3);
       disconnect.onclick=()=>{
+        attempt++;busy=false;
         closePeer();outgoing.value=incoming.value="";
         report(again);(create.disabled?respond:create).focus()
       }
