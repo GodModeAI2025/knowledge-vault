@@ -14,6 +14,16 @@ Gleichnamige Treffer sind markiert. Nach der Auswahl lässt sich der Verweis mit
 
 Die Erklärung überdeckt keine Knoten. Die Ausgangsansicht und das Zurücksetzen berücksichtigen die verfügbare Zeichenfläche.
 
+## Browser testen
+
+Wähle oben **Browser testen**. Der Test prüft die Speicherung, die Zeichenfläche des Notiznetzes, das Lesen von Dateien und die Komprimierung für geteilte Links.
+
+Der WebRTC-Test verbindet zwei Endpunkte im selben Browser. Prüfe die Verbindung mit anderen Geräten und Netzwerken vor der gemeinsamen Sitzung separat.
+
+**Bestanden** bedeutet, dass ein kurzer Funktionstest gelungen ist. Bei Einschränkungen findest du neben dem Ergebnis einen Hinweis. Nach einer Änderung der Einstellungen kannst du **Erneut testen** wählen. Die Speicherprobe nutzt eine eigene temporäre Datenbank.
+
+Mit Node.js und Playwright lässt sich der Dialog in Chromium und WebKit über `node tests/browser-check.cjs` prüfen.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
