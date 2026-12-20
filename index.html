@@ -432,8 +432,39 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       } catch (e) { res(null); }
     });
   }
+  let fileRoom="";
+    // Manche Browser teilen bei file: den lokalen Speicher ohne Kanalzustellung.
+    // Es wird nur eine Änderungskennung abgelegt, keine zweite Kopie des Bestands.
+    const fileKey="knowledge-vault:change:"+location.pathname;
+    const fileTab=Math.random().toString(36).slice(2);
+    let readActive=false,lastRead="";
+    function announceFile(){
+      if(location.protocol!=="file:"||(false))return;
+      try{localStorage.setItem(fileKey+":"+(fileRoom),fileTab+":"+Date.now()+":"+Math.random())}catch{}
+    }
+    async function readFileChanges(){
+      if(location.protocol!=="file:"||readActive||(false))return;
+      const key=fileKey+":"+(fileRoom);
+      let marker;
+      try{marker=localStorage.getItem(key)}catch{return}
+      if(!marker||marker===lastRead||marker.startsWith(fileTab+":"))return;
+      readActive=true;
+      try{
+        const applied=await (async()=>{
+          const current=await loadVault();
+          if(current&&key===fileKey+":"+fileRoom)mergeVaults(current,false);
+        })();
+        if(applied!==false)lastRead=marker
+      }catch{lastRead=marker;toast("Lokalen Stand beim nächsten Öffnen prüfen.")}finally{readActive=false}
+    }
+    function watchFile(){
+      if(location.protocol!=="file:"||(false))return;
+      window.addEventListener("focus",readFileChanges);
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)readFileChanges()});
+      setInterval(()=>{if(!document.hidden)readFileChanges()},800)
+    }
   async function loadVault() {
-    idb = await openDB();
+    idb ||= await openDB();
     if (idb) {
       const v = await new Promise(res => {
         try { const r = idb.transaction("kv","readonly").objectStore("kv").get("vault"); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); }
@@ -558,11 +589,11 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     if(idb)try{
       const tx=idb.transaction("kv","readwrite");
       tx.objectStore("kv").put(data,"vault");
-      tx.oncomplete=()=>writeResult(true);
-      tx.onabort=()=>writeResult(mirrored);
+      tx.oncomplete=()=>{writeResult(true);announceFile()};
+      tx.onabort=()=>{writeResult(mirrored);if(mirrored)announceFile()};
       return
     }catch{}
-    writeResult(mirrored)
+    writeResult(mirrored);if(mirrored)announceFile()
   }
 
   function makeDemoVault() {
@@ -929,7 +960,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
     collabBroadcast({ type: "SYNC_VAULT", payload: vault });
   }
 
-  function mergeVaults(incoming) {
+  function mergeVaults(incoming,write=true) {
     if (!incoming || !Array.isArray(incoming.notes)) return 0;
     const sync=applyRemovals(vault,incoming,["notes"]);
     incoming=sync.theirs;Object.assign(vault,sync.ours);
@@ -960,7 +991,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
         delete $("#note-title").dataset.note;delete $("#md-input").dataset.note;
         $("#md-input").blur();$("#note-title").blur();activeId=vault.notes[0]?.id||""
       }
-      saveVault(vault); renderSidebar(); renderEditorAndContext(); }
+      if(write)saveVault(vault); renderSidebar(); renderEditorAndContext(); }
     return changed;
   }
 
@@ -1389,6 +1420,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   function joinRoom() {
     if (bc) bc.close();
     const room = ($("#c-room").value || "VAULT").trim();
+    fileRoom=room;
     if ("BroadcastChannel" in window) {
       bc = new BroadcastChannel("wissenstresor_" + room);
       bc.onmessage = e => onCollabMsg(e.data);
@@ -1524,6 +1556,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
   };
 
   (async function init() {
+    watchFile();
     const loaded = await loadVault();
     if (loaded && Array.isArray(loaded.notes) && loaded.notes.length) {
       vault = loaded; activeId = vault.notes[0].id;

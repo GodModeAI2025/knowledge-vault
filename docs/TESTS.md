@@ -72,3 +72,7 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 ## Notiznetz per Liste erkunden und Aufgaben gezielt abhaken
 
 Die aufklappbare Liste öffnet alle Knoten per Kennung und erläutert ihre Beziehung zur aktiven Notiz. Die Suche filtert die Liste. Geprüft sind auch gleichnamige Einträge, Umbenennung, leere Treffer, direkte Canvas-Auswahl und Fokus bei laufender Simulation. Aufgaben haben eine eigene 44 × 44 Pixel große Trefferfläche. Die Probe betätigt Aufgabe, Wikilink und Rückverweis getrennt.
+
+## Neue Notizen zwischen lokalen Dateitabs übernehmen
+
+Eine zweite Dateiansicht erhält eine neue Notiz nach dem Speichern. Der Test vergleicht den Titel in der Liste und dem heruntergeladenen JSON. Der Dateiabgleich verwendet die Versions- und Löschlogik des Notizbestands. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
