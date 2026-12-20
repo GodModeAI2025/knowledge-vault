@@ -9,9 +9,9 @@
 <title>WissensTresor · Artikel-, Markdown- &amp; Knowledge-Graph-Editor</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="WissensTresor · Artikel-, Markdown- &amp; Knowledge-Graph-Editor">
-<meta property="og:description" content="WissensTresor: Markdown-Editor mit Wikilinks, Backlinks und Wissensgraph als eigenständige HTML-App, lokal im Browser.">
+<meta property="og:description" content="Verknüpfe Markdown-Notizen mit Wikilinks. Rückverweise zeigen, wo deine Notiz verlinkt ist. Im Notiznetz öffnest du die verknüpften Texte direkt.">
 <meta property="og:url" content="https://godmodeai2025.github.io/knowledge-vault/">
-<meta name="description" content="WissensTresor: Markdown-Editor mit Wikilinks, Backlinks und Wissensgraph als eigenständige HTML-App, lokal im Browser.">
+<meta name="description" content="Verknüpfe Markdown-Notizen mit Wikilinks. Rückverweise zeigen, wo deine Notiz verlinkt ist. Im Notiznetz öffnest du die verknüpften Texte direkt.">
 <meta property="og:image" content="https://godmodeai2025.github.io/knowledge-vault/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -272,6 +272,12 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       header.topbar .nav button { padding-inline: 8px; }
     }
 
+    .topbar .feature-note {
+      display: block; color: var(--sub); margin-block-start: 2px;
+      font-size: .82rem; font-weight: 500; line-height: 1.3; letter-spacing: normal;
+      white-space: normal; text-wrap: balance; overflow-wrap: anywhere;
+    }
+
     /* Browser testen */
     .topbar .check-browser, #browserCheck button {
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -363,7 +369,7 @@ dialog::backdrop{background:rgba(34,30,50,.38);backdrop-filter:blur(3px)}
       <div class="brand-mark" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><line x1="8" y1="8.5" x2="10.8" y2="15.8"/><line x1="16.5" y1="8.2" x2="13.2" y2="15.8"/><line x1="8.5" y1="6.8" x2="15.5" y2="6.2"/></svg>
       </div>
-      <div>WissensTresor<small>Markdown- &amp; Knowledge-Graph-Vault</small></div>
+      <div>WissensTresor<small class="feature-note">Wikilinks und Rückverweise</small></div>
       <button type="button" class="check-browser" id="testBrowser" aria-haspopup="dialog" aria-controls="browserCheck" hidden>
         <svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="14" rx="3"/><path d="M5.5 11H8l2-4 3.3 7 2.1-4H18M8 21h8m-4-3v3"/></svg><span>Browser testen</span>
       </button>
